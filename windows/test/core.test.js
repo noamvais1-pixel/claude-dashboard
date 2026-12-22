@@ -83,9 +83,11 @@ test('procStart is read as UTC; a mismatched start means a reused pid', () => {
   assert.equal(P.isSameProcess(999999999, 'Wed Dec 16 18:06:54 2026', () => t), false);
 });
 
-test('this process has a readable start time', { skip: process.platform === 'win32' && !process.env.CI }, () => {
-  const st = P.startTime(process.pid);
-  assert.ok(st && Math.abs(st - (Date.now() - process.uptime() * 1000)) < 5000);
+test('this process has a readable start time (PowerShell on Windows, ps elsewhere)', async () => {
+  const st = await P.startTimeAsync(process.pid);
+  assert.ok(st, 'no start time');
+  assert.ok(Math.abs(st - (Date.now() - process.uptime() * 1000)) < 5000, `start time off: ${st}`);
+  assert.equal(P.startTime(process.pid), st);         // now cached
 });
 
 test('transcript folder names', () => {

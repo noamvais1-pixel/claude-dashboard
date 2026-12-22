@@ -25,25 +25,55 @@ function isAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
 
-/** Start time of a live process in ms, or null when unknown. Cached: it never changes. */
+/** Start times in ms, by pid. A start time never changes, so it is looked up once. */
 const cache = new Map();
+const pending = new Map();
+const { execFile } = require('child_process');
+
+const PS_FORMAT = "yyyy-MM-ddTHH:mm:ss.fffZ";
+function psArgs(pid) {
+  return ['-NoProfile', '-NonInteractive', '-Command',
+    `(Get-Process -Id ${Number(pid)}).StartTime.ToUniversalTime().ToString('${PS_FORMAT}')`];
+}
+
+/** Looks the start time up (PowerShell on Windows, ps elsewhere) without blocking. */
+function startTimeAsync(pid) {
+  if (cache.has(pid)) return Promise.resolve(cache.get(pid));
+  if (pending.has(pid)) return pending.get(pid);
+  const p = new Promise((resolve) => {
+    const win = process.platform === 'win32';
+    const cmd = win ? 'powershell.exe' : 'ps';
+    const args = win ? psArgs(pid) : ['-o', 'lstart=', '-p', String(Number(pid))];
+    execFile(cmd, args, { encoding: 'utf8', windowsHide: true, timeout: 20000 }, (err, out) => {
+      pending.delete(pid);
+      let t = null;
+      if (!err) {
+        const text = String(out).trim();
+        t = win ? Date.parse(text) : parseCDate(text.replace(/\s+/g, ' '), false);
+        if (!Number.isFinite(t)) t = null;
+      }
+      if (t != null) cache.set(pid, t);
+      resolve(t);
+    });
+  });
+  pending.set(pid, p);
+  return p;
+}
+
+/**
+ * Start time of a live process in ms, or null while unknown. On Mac and Linux it is
+ * read right away; on Windows (PowerShell is slow to start) it is looked up in the
+ * background and is known from the next reading on.
+ */
 function startTime(pid) {
   if (cache.has(pid)) return cache.get(pid);
-  let t = null;
+  if (process.platform === 'win32') { startTimeAsync(pid); return null; }
   try {
-    if (process.platform === 'win32') {
-      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-        `(Get-Process -Id ${Number(pid)}).StartTime.ToUniversalTime().ToString('o')`],
-        { encoding: 'utf8', windowsHide: true, timeout: 4000 });
-      const ms = Date.parse(out.trim());
-      t = Number.isFinite(ms) ? ms : null;
-    } else {
-      const out = execFileSync('ps', ['-o', 'lstart=', '-p', String(Number(pid))], { encoding: 'utf8', timeout: 2000 });
-      t = parseCDate(out.trim().replace(/\s+/g, ' '), false);
-    }
-  } catch { t = null; }
-  if (t != null) cache.set(pid, t);
-  return t;
+    const out = execFileSync('ps', ['-o', 'lstart=', '-p', String(Number(pid))], { encoding: 'utf8', timeout: 2000 });
+    const t = parseCDate(out.trim().replace(/\s+/g, ' '), false);
+    if (t != null) cache.set(pid, t);
+    return t;
+  } catch { return null; }
 }
 
 /**
@@ -63,4 +93,4 @@ function isSameProcess(pid, procStart, st = startTime) {
 
 const defaultChecker = { isSameProcess: (pid, ps) => isSameProcess(pid, ps), isAlive };
 
-module.exports = { parseCDate, parseProcStart, isAlive, startTime, isSameProcess, defaultChecker };
+module.exports = { parseCDate, parseProcStart, isAlive, startTime, startTimeAsync, isSameProcess, defaultChecker };
