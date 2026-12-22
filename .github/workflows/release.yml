@@ -18,12 +18,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx electron-builder --win nsis portable --x64 --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: |
-            windows/dist/*.exe
+      - name: Create the release with the Windows files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.exe --repo "$GITHUB_REPOSITORY" \
+            --title "Claude Dashboard $GITHUB_REF_NAME" --prerelease \
+            --notes "Windows: installer and portable exe (beta: not yet tried against Claude for Windows). Mac: Claude-Dashboard-mac.zip (not notarized: right-click → Open the first time; added when the Mac build finishes)."
   mac:
+    needs: windows
     runs-on: macos-latest
     defaults:
       run:
@@ -32,21 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: scripts/build_app.sh
       - run: ditto -c -k --keepParent "dist/Claude Dashboard.app" "dist/Claude-Dashboard-mac.zip"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          path: mac/dist/Claude-Dashboard-mac.zip
-  publish:
-    needs: [windows, mac]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: out
-      - name: Create the GitHub release
+      - name: Add the Mac app to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" out/windows/*.exe out/mac/*.zip \
-            --repo "$GITHUB_REPOSITORY" --title "Claude Dashboard $GITHUB_REF_NAME" --prerelease \
-            --notes "Mac app (not notarized: right-click → Open the first time) and Windows installer + portable exe (beta: not yet tried against Claude for Windows)."
+        run: gh release upload "$GITHUB_REF_NAME" dist/Claude-Dashboard-mac.zip --repo "$GITHUB_REPOSITORY"
