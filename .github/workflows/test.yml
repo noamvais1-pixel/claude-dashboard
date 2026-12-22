@@ -1,0 +1,39 @@
+name: Tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows-app:
+    name: Electron app tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm test
+  mac-app:
+    name: Mac app build and tests
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build
+      - name: swift test (fails if no tests ran)
+        shell: bash
+        run: |
+          swift test 2>&1 | tee test.log
+          grep -E "Test run with [0-9]+ tests" test.log
+          ! grep -E "✘" test.log
