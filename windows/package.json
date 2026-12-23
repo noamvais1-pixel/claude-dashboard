@@ -1,7 +1,7 @@
 {
   "name": "claude-dashboard",
   "productName": "Claude Dashboard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A small always-on-top pill that shows your Claude desktop sessions and lets you type to them (unofficial).",
   "main": "src/main.js",
   "license": "MIT",
