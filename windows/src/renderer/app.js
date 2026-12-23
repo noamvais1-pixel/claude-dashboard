@@ -62,11 +62,11 @@ function pill() {
   const parts = [];
   if (st.folderError) parts.push(h('span', { class: 'seg' }, dot('var(--grey)'), "Can't read sessions"));
   else {
-    const segs = [[p.working, 'var(--green)', `${p.working} working`], [p.needsYou, 'var(--orange)', `${p.needsYou} needs you`], [p.ship, 'var(--red)', `${p.ship} to ship`]].filter((x) => x[0] > 0);
+    const segs = [[p.working, 'var(--green)', `${p.working} working`], [p.needsYou, 'var(--orange)', `${p.needsYou} needs you`], [p.ship, 'var(--red)', `${p.ship} to ship`], [p.finished, 'var(--blue)', `${p.finished} just finished`]].filter((x) => x[0] > 0);
     if (!segs.length) parts.push(h('span', { class: 'seg', style: 'opacity:.75' }, dot('var(--grey)'), p.idle ? `${p.idle} idle` : 'No sessions'));
     segs.forEach(([, c, t], i) => { if (i) parts.push(h('span', { class: 'sep' }, '·')); parts.push(h('span', { class: 'seg' }, dot(c), t)); });
   }
-  const border = p.ship ? 'var(--red)' : p.needsYou ? 'var(--orange)' : p.working ? 'rgba(51,214,107,.6)' : 'var(--line)';
+  const border = p.ship ? 'var(--red)' : p.needsYou ? 'var(--orange)' : p.working ? 'rgba(51,214,107,.6)' : p.finished ? 'rgba(89,173,255,.7)' : 'var(--line)';
   const el = h('div', { class: 'pill' + (ui.flashing ? ' flash' : ''), style: `border-color:${border}`, title: 'Click to open. Drag to move. Right-click for options.',
     onpointerdown: (e) => { if (e.button !== 0) return; el.setPointerCapture(e.pointerId); bridge.dragStart(); },
     onpointerup: async (e) => { if (e.button !== 0) return; const moved = await bridge.dragEnd(); if (moved < 4) toggle(); },

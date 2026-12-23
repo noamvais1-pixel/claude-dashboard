@@ -15,7 +15,7 @@ function state() {
       s('i1', 'Plan a trip to Lisbon', 'Chat', 2, 7200),
       s('i2', 'Fix the login bug', 'todo-api', 2, 90000),
     ],
-    pill: { working: 2, needsYou: 1, ship: 1, idle: 4 },
+    pill: { working: 2, needsYou: 1, ship: 1, idle: 4, finished: 1 },
     folderError: null,
     chats: { w3: { sending: false, note: 'Sent · waiting for the reply…', noteIsError: false, reply: 'Done: the forecast now refreshes every 10 minutes.', awaiting: true } },
     flashSeq: 0,

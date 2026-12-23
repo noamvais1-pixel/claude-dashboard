@@ -69,13 +69,14 @@ struct PillView: View {
         HStack(spacing: 10) {
             if model.folderError != nil {
                 Dot(color: Palette.grey); Text("Can't read sessions")
-            } else if p.working == 0 && p.needsYou == 0 && p.ship == 0 {
+            } else if p.working == 0 && p.needsYou == 0 && p.ship == 0 && model.justFinished.isEmpty {
                 Dot(color: Palette.grey); Text(c.pillText).foregroundStyle(.white.opacity(0.75))
             } else {
                 let parts: [(Color, String)] = [
                     (Palette.green, p.working > 0 ? "\(p.working) working" : ""),
                     (Palette.orange, p.needsYou > 0 ? "\(p.needsYou) needs you" : ""),
                     (Palette.red, p.ship > 0 ? "\(p.ship) to ship" : ""),
+                    (Palette.blue, model.justFinished.isEmpty ? "" : "\(model.justFinished.count) just finished"),
                 ].filter { !$0.1.isEmpty }
                 ForEach(Array(parts.enumerated()), id: \.offset) { i, part in
                     if i > 0 { Text("·").foregroundStyle(.white.opacity(0.5)) }
@@ -117,6 +118,7 @@ struct PillView: View {
         if !model.unshipped.isEmpty { return Palette.red.opacity(0.9) }
         if c.needsYou > 0 { return Palette.orange.opacity(0.9) }
         if c.working > 0 { return Palette.green.opacity(0.6) }
+        if !model.justFinished.isEmpty { return Palette.blue.opacity(0.7) }
         return .white.opacity(0.15)
     }
 

@@ -74,6 +74,7 @@ function state() {
     working: sessions.filter((s) => s.status === S.STATUS.working && !ship.has(s.sessionId)).length,
     needsYou: sessions.filter((s) => s.status === S.STATUS.needsYou && !ship.has(s.sessionId)).length,
     ship: red, idle: c.idle,
+    finished: list.filter((s) => s.status === S.STATUS.idle && s.finished).length,
   };
   const ch = {};
   for (const [id, v] of chats) ch[id] = { sending: v.sending, note: v.note, noteIsError: v.noteIsError, reply: v.reply ? v.reply.text : null, awaiting: !!v.sentAt };
@@ -256,7 +257,7 @@ app.on('window-all-closed', () => app.quit());
 // ---- snapshot (renders sample data to PNG files; used for docs and checks) ------
 async function snapshot() {
   fs.mkdirSync(snapshotDir, { recursive: true });
-  const w = new BrowserWindow({ width: 440, height: 1100, show: false, frame: false, transparent: false, backgroundColor: '#1c1d22',
+  const w = new BrowserWindow({ width: 700, height: 1100, show: false, frame: false, transparent: false, backgroundColor: '#1c1d22',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, offscreen: false } });
   w.webContents.on('console-message', (e) => console.log('page:', e.message || e));
   await w.loadFile(path.join(__dirname, 'renderer', 'index.html'), { query: { snapshot: '1' } });
